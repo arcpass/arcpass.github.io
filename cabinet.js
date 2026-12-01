@@ -35,6 +35,7 @@ function start() {
     const loginButton = loginForm.querySelector("button");
     const accessCode = byId("access-code");
     const reportButton = byId("report-problem");
+    const reportComment = byId("problem-comment");
     const reportLabel = reportButton.textContent;
     const reportFeedback = byId("problem-notice");
     const date = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" });
@@ -85,7 +86,7 @@ function start() {
         byId("connection-intro").hidden = !data?.subscription;
         byId("problem-report").hidden = !data;
         byId("connection-guide").hidden = true;
-        if (!data) { showAction(reportFeedback); notice("problem-cooldown", ""); return; }
+        if (!data) { reportComment.value = ""; showAction(reportFeedback); notice("problem-cooldown", ""); return; }
 
         const hasConfig = !!data.config;
         const timestamp = Date.now() / 1000;
@@ -137,11 +138,15 @@ function start() {
     reportButton.addEventListener("click", async () => {
         if (reportButton.disabled) return;
         reportButton.disabled = true;
+        reportComment.disabled = true;
         reportButton.setAttribute("aria-busy", "true");
         reportButton.textContent = "Отправляем сообщение…";
         showAction(reportFeedback, "Сохраняем обращение администратору.");
         try {
-            const result = await api("/report-problem", { method: "POST" });
+            const result = await api("/report-problem", { method: "POST",
+                body: new URLSearchParams({ comment: reportComment.value }),
+            });
+            if (result.accepted) reportComment.value = "";
             profile.problem_report = result;
             render(profile);
             showAction(reportFeedback, result.accepted
@@ -158,6 +163,7 @@ function start() {
             }
         } finally {
             reportButton.disabled = !!profile?.problem_report?.next_at && profile.problem_report.next_at > Date.now() / 1000;
+            reportComment.disabled = false;
             reportButton.removeAttribute("aria-busy");
             reportButton.textContent = reportLabel;
         }

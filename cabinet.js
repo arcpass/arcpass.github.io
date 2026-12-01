@@ -1,3 +1,12 @@
+export function formatCabinetDate(value) {
+    const parts = new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(value));
+    const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return `${fields.day}/${fields.month}/${fields.year.padStart(4, "0")}, ${fields.hour}:${fields.minute}`;
+}
+
 const API = "/api/cabinet";
 // Embedded iOS browsers do not all support AbortSignal.timeout.
 export async function cabinetFetch(url, options = {}, send = fetch, timeout = 25000) {
@@ -38,8 +47,7 @@ function start() {
     const reportComment = byId("problem-comment");
     const reportLabel = reportButton.textContent;
     const reportFeedback = byId("problem-notice");
-    const date = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" });
-    const fmt = stamp => date.format(new Date(stamp * 1000));
+    const fmt = stamp => formatCabinetDate(stamp * 1000);
     let backend, session, profile, refreshTimer;
 
     function notice(id, message) {
